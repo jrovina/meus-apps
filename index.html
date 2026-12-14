@@ -56,6 +56,10 @@ a.tag:focus-visible{outline:2px solid var(--twy);outline-offset:2px}
 .copy{font:inherit;font-size:.76rem;font-weight:600;cursor:pointer;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:6px;padding:2px 8px;flex-shrink:0}
 .copy:focus-visible{outline:2px solid var(--twy);outline-offset:2px}
 .tag.off{opacity:.55}
+.tag.hi{border:2px solid var(--twy,#2563eb);box-shadow:0 0 0 4px color-mix(in srgb,var(--twy,#2563eb) 18%,transparent)}
+.hi-badge{display:inline-block;width:fit-content;font-size:.76rem;font-weight:700;padding:2px 8px;border-radius:6px;background:#d8f3e1;color:#0f6b34}
+.tag.old{opacity:.6}
+.old-badge{display:inline-block;width:fit-content;font-size:.76rem;font-weight:700;padding:2px 8px;border-radius:6px;background:#fde2e1;color:#a3221c}
 .off-badge{display:inline-block;width:fit-content;font-size:.76rem;font-weight:600;padding:2px 8px;border-radius:6px;background:var(--line);color:var(--muted)}
 .empty{color:var(--muted);border:1px dashed var(--line);border-radius:14px;padding:20px;margin:0}
 @media (prefers-reduced-motion: no-preference){ .grid{animation:in .35s ease-out both} @keyframes in{from{opacity:.4;transform:translateY(4px)}to{opacity:1;transform:none}} }
@@ -339,7 +343,7 @@ function card(a, term){
   const loc = DESKTOP && !web && typeof a.local==="string" && a.local.startsWith("/");
   const ok = n>0 || web || loc;
   const box = n ? "span" : "div";   // dentro de <button> só cabe conteúdo de frase
-  const c = el(n?"button":ok?"a":"div","tag"+(a.ativo===false?" off":""));
+  const c = el(n?"button":ok?"a":"div","tag"+(a.ativo===false?" off":"")+(a.destaque?" hi":"")+(a.desatualizado?" old":""));
   if(n){ c.type="button"; c.setAttribute("aria-haspopup","dialog"); c.onclick=()=>openSheet(a, term, c, own(a,term)); }
   else if(ok){ c.href=web?a.url:LOCAL_BASE+a.local; c.target="_blank"; c.rel="noopener"; c.setAttribute("aria-label","Abrir "+(a.name||"")); }
   const m = el(box,"mono"); m.append(iconEl(a.icon)); m.style.background=colorOf(a.area);
@@ -350,6 +354,8 @@ function card(a, term){
   const hits = linkHits(a, term);
   if(hits.length) t.append(el("span","hits","Tem aqui: "+hits.slice(0,3).map(linkTitle).join(", ")+(hits.length>3?" e mais "+(hits.length-3):"")));
   if(a.ativo===false) t.append(el("span","off-badge","Inativo"));
+  if(a.destaque) t.append(el("span","hi-badge",typeof a.destaque==="string"?a.destaque:"Destaque"));
+  if(a.desatualizado) t.append(el("span","old-badge","Desatualizado: não usar nas análises"));
   if(a.conf) t.append(el("span","conf","Confidencial"));
   if(a.desc) t.append(el("span","desc",a.desc));
   if(a.owner) t.append(el("span","who","Quem cuida: "+a.owner));
