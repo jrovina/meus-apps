@@ -9,15 +9,15 @@
 /* Layout: faixa de topo em tinta azul com saudação, busca e filtros por grupo; abaixo, um bloco por grupo com "chaveiros" (monograma colorido + nome), em grade que vira coluna única no celular. O monograma é o elemento marcante; o resto fica quieto. */
 :root{
   --paper:#f4f6f9; --ink:#141c2e; --band:#17223b; --band-fg:#eef2fa; --muted:#5b6578; --line:#dbe0e9; --tag:#ffffff; --tag-hover:#eaf0fb;
-  --twy:#2f5bea; --tes:#7a3fb0; --ms:#b07a0c; --amb:#0f8a77; --cor:#0b6fa4; --pes:#c8394f; --warn-bg:#fff4dc; --warn-fg:#7a5200;
+  --twy:#2f5bea; --tes:#7a3fb0; --ms:#b07a0c; --art:#c2410c; --amb:#0f8a77; --cor:#0b6fa4; --pes:#c8394f; --warn-bg:#fff4dc; --warn-fg:#7a5200;
   --display:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif; --body:"Instrument Sans",ui-sans-serif,system-ui,sans-serif;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --paper:#0f1420; --ink:#e7ecf5; --band:#1a2440; --band-fg:#eef2fa; --muted:#9ba6ba; --line:#28324a; --tag:#161d2d; --tag-hover:#1e2840;
-  --twy:#7c9cff; --tes:#bb8ee8; --ms:#e2b04a; --amb:#45c7b0; --cor:#5ab8e8; --pes:#f0788a; --warn-bg:#3a2d10; --warn-fg:#f1cf86; color-scheme:dark}}
+  --twy:#7c9cff; --tes:#bb8ee8; --ms:#e2b04a; --art:#fb8a4c; --amb:#45c7b0; --cor:#5ab8e8; --pes:#f0788a; --warn-bg:#3a2d10; --warn-fg:#f1cf86; color-scheme:dark}}
 :root[data-theme="dark"]{
   --paper:#0f1420; --ink:#e7ecf5; --band:#1a2440; --band-fg:#eef2fa; --muted:#9ba6ba; --line:#28324a; --tag:#161d2d; --tag-hover:#1e2840;
-  --twy:#7c9cff; --tes:#bb8ee8; --ms:#e2b04a; --amb:#45c7b0; --cor:#5ab8e8; --pes:#f0788a; --warn-bg:#3a2d10; --warn-fg:#f1cf86; color-scheme:dark}
+  --twy:#7c9cff; --tes:#bb8ee8; --ms:#e2b04a; --art:#fb8a4c; --amb:#45c7b0; --cor:#5ab8e8; --pes:#f0788a; --warn-bg:#3a2d10; --warn-fg:#f1cf86; color-scheme:dark}
 html,body{margin:0}
 body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--band)}
