@@ -135,6 +135,27 @@ header{position:relative}
 .unlock button[disabled]{opacity:.6;cursor:wait}
 .unlock .err{color:var(--pes);font-weight:600;min-height:1.4em}
 [hidden]{display:none!important}
+.foto{display:block;overflow:auto;padding:20px 18px calc(22px + env(safe-area-inset-bottom,0px))}
+.foto-top{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}
+.foto h2{margin:0;font-size:1.3rem;color:var(--ink)}
+.foto p{margin:4px 0 0;color:var(--muted)}
+.foto .velha{color:var(--warn-fg);background:var(--warn-bg);border-radius:8px;padding:8px 12px;margin-top:12px}
+.foto button{font:inherit;font-weight:600;cursor:pointer;border:1px solid var(--line);border-radius:10px;padding:9px 14px;background:var(--tag);color:var(--ink)}
+.foto-pcs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:14px;margin-top:16px}
+.foto-pc{background:var(--tag);border:1px solid var(--line);border-radius:14px;padding:16px}
+.foto-pc h3{margin:0;font-size:1.1rem;color:var(--ink)}
+.foto-lin{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.foto-sit{font-weight:650;border-radius:8px;padding:4px 10px;background:light-dark(#dfe5ea,#313b46);color:light-dark(#46535f,#c0cad4)}
+.foto-sit.folgado{background:light-dark(#d9f2e2,#143d27);color:light-dark(#0b6b34,#8be3ac)}
+.foto-sit.cheio{background:light-dark(#ffe7b3,#47340a);color:light-dark(#7a4a00,#ffd27a)}
+.foto-sit.sobrecarregado{background:light-dark(#ffdcdc,#551c22);color:light-dark(#a31621,#ffb0b0)}
+.foto-sit.esvaziando{background:light-dark(#d9e9fb,#173a61);color:light-dark(#14508f,#a9d0ff)}
+.foto-n{font-size:2.6rem;line-height:1;font-weight:650;font-variant-numeric:tabular-nums;color:var(--ink)}
+.foto-conta{display:flex;align-items:baseline;gap:8px;margin:14px 0 12px}
+.foto-med{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px 0;border-block:1px solid var(--line)}
+.foto-med b{display:block;font-size:1.25rem;font-variant-numeric:tabular-nums}
+.foto-med span,.foto-sub{color:var(--muted);font-size:.92rem}
+.foto-g{margin-top:12px}.foto-g .foto-lin{font-weight:650}
 </style>
 </head><body>
 <header><div class="inner">
@@ -341,15 +362,18 @@ function card(a, term){
   const n = linksOf(a).length;
   const web = typeof a.url==="string" && a.url.startsWith("https://");
   const loc = DESKTOP && !web && typeof a.local==="string" && a.local.startsWith("/");
-  const ok = n>0 || web || loc;
-  const box = n ? "span" : "div";   // dentro de <button> só cabe conteúdo de frase
-  const c = el(n?"button":ok?"a":"div","tag"+(a.ativo===false?" off":"")+(a.destaque?" hi":"")+(a.desatualizado?" old":""));
+  const vivo = DESKTOP && !web && typeof a.painel==="string" && a.painel.startsWith("http://127.0.0.1:");
+  const foto = !DESKTOP && !!a.painel;   // no celular o painel do computador não abre: mostra a foto cifrada
+  const ok = n>0 || web || loc || vivo || foto;
+  const box = n||foto ? "span" : "div";   // dentro de <button> só cabe conteúdo de frase
+  const c = el(n||foto?"button":ok?"a":"div","tag"+(a.ativo===false?" off":"")+(a.destaque?" hi":"")+(a.desatualizado?" old":""));
   if(n){ c.type="button"; c.setAttribute("aria-haspopup","dialog"); c.onclick=()=>openSheet(a, term, c, own(a,term)); }
-  else if(ok){ c.href=web?a.url:LOCAL_BASE+a.local; c.target="_blank"; c.rel="noopener"; c.setAttribute("aria-label","Abrir "+(a.name||"")); }
+  else if(foto){ c.type="button"; c.setAttribute("aria-haspopup","dialog"); c.onclick=()=>abrirFoto(a); }
+  else if(ok){ c.href=web?a.url:vivo?a.painel:LOCAL_BASE+a.local; c.target="_blank"; c.rel="noopener"; c.setAttribute("aria-label","Abrir "+(a.name||"")); }
   const m = el(box,"mono"); m.append(iconEl(a.icon)); m.style.background=colorOf(a.area);
   const t = el(box,"txt");
   const r = el(box,"row"); r.append(el("span","name",a.name||"Sem nome"));
-  const act = el("span","act", n?"Ver os "+n:web?"Abrir":loc?"Abrir no notebook":"No computador"); act.style.color = ok?colorOf(a.area):"var(--muted)"; r.append(act);
+  const act = el("span","act", n?"Ver os "+n:web?"Abrir":foto?"Ver foto":loc||vivo?"Abrir no notebook":"No computador"); act.style.color = ok?colorOf(a.area):"var(--muted)"; r.append(act);
   t.append(r);
   const hits = linkHits(a, term);
   if(hits.length) t.append(el("span","hits","Tem aqui: "+hits.slice(0,3).map(linkTitle).join(", ")+(hits.length>3?" e mais "+(hits.length-3):"")));
@@ -411,6 +435,42 @@ const store = {
   clear(){ try{ localStorage.removeItem(KEY_STORE); }catch(e){} }
 };
 
+// ---------- Foto do painel (monitor.enc, mesma chave da lista) ----------
+let chave=null;
+const hora = t => new Date(t).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
+const nbr = (v,d) => v==null ? "–" : v.toLocaleString("pt-BR",{maximumFractionDigits:d});
+function idade(t){ const m=Math.max(0,Math.round((Date.now()-t)/6e4)); return m<1?"agora há pouco":m<60?"há "+m+" min":m<1440?"há "+Math.floor(m/60)+" h":"há "+Math.floor(m/1440)+(m<2880?" dia":" dias"); }
+function fotoPc(p){
+  const c=el("section","foto-pc"), t=el("div","foto-lin"); t.append(el("h3",null,p.nome), el("span","foto-sit "+p.nivel,p.situacao)); c.append(t);
+  const k=el("div","foto-conta"); k.append(el("span","foto-n",p.trabalhando==null?"–":String(p.trabalhando)), el("span",null,(p.teto?"de "+p.teto+" workers":"workers, teto 0")+(p.registro?", segundo o registro":" trabalhando"))); c.append(k);
+  const m=p.medida||{}, g=el("div","foto-med");
+  for(const [v,r] of [[m.cpu==null?"–":nbr(m.cpu,0)+"%","Processador em uso"],[nbr(m.livre,1)+" GB","Memória livre de "+nbr(m.total,0)+" GB"]]){ const d=el("div"); d.append(el("b",null,v), el("span",null,r)); g.append(d); }
+  c.append(g);
+  if(!p.grupos.length) c.append(el("p",null,"Nenhum trabalho agora."));
+  for(const x of p.grupos){ const d=el("div","foto-g"), l=el("div","foto-lin"); l.append(el("span",null,x.nome), el("span",null,String(x.n))); d.append(l);
+    for(const s of x.sub){ const u=el("div","foto-lin foto-sub"); u.append(el("span",null,s.nome), el("span",null,String(s.n))); d.append(u); } c.append(d); }
+  return c;
+}
+async function abrirFoto(a){
+  const d=el("dialog","sheet"), corpo=el("div","foto"), topo=el("div","foto-top"), tit=el("div"), h=el("h2",null,a.name), quando=el("p",null,"Carregando a foto…"), f=el("button",null,"Fechar"), pcs=el("div","foto-pcs");
+  h.id="foto-tit"; d.setAttribute("aria-labelledby","foto-tit"); quando.setAttribute("role","status"); f.type="button"; f.onclick=()=>d.close();
+  tit.append(h,quando); topo.append(tit,f); corpo.append(topo,pcs); d.append(corpo); document.body.append(d);
+  d.onclick=e=>{ if(e.target===d) d.close(); }; 
+  let relogio=0;
+  const carregar=async()=>{
+    try{
+      const r=await fetch("monitor.enc",{cache:"no-store"}); if(!r.ok) throw new Error(r.status);
+      const j=await decryptWith(chave, parseEnc(await r.text()));
+      quando.textContent="Foto das "+hora(j.em)+", "+idade(j.em)+". Uma nova a cada 10 minutos.";
+      const av=corpo.querySelector(".velha"); if(av) av.remove();
+      if(Date.now()-j.em>30*6e4) topo.after(el("p","velha","Esta foto é antiga, de "+new Date(j.em).toLocaleDateString("pt-BR")+". O computador que tira as fotos pode estar desligado ou sem internet."));
+      pcs.replaceChildren(...j.pcs.map(fotoPc));
+    }catch(e){ if(!pcs.childNodes.length) quando.textContent="A foto não carregou. Confira a internet e abra de novo em alguns minutos."; }
+  };
+  d.onclose=()=>{ clearInterval(relogio); d.remove(); };
+  d.showModal(); await carregar(); if(d.open) relogio=setInterval(carregar,60e3);
+}
+
 function show(data){
   AREAS = Array.isArray(data.areas)?data.areas:[];
   apps = Array.isArray(data.apps)?data.apps:[];
@@ -435,7 +495,7 @@ function askPassword(enc, msg){
       const raw = await deriveRaw(i.value, enc.salt, enc.it);
       const data = await decryptWith(raw, enc);
       store.set({s:b64e(enc.salt), it:enc.it, k:b64e(raw)});
-      show(data);
+      chave=raw; show(data);
     }catch(e){
       err.textContent="Senha incorreta. Confira e tente de novo.";
       b.disabled=false; b.textContent="Abrir"; i.select(); i.focus();
@@ -445,7 +505,7 @@ function askPassword(enc, msg){
 }
 
 let currentEnc=null;
-lockBtn.onclick=()=>{ store.clear(); apps=[]; AREAS=[]; if(currentEnc) askPassword(currentEnc,"Trancado. A senha foi esquecida neste aparelho."); };
+lockBtn.onclick=()=>{ store.clear(); chave=null; apps=[]; AREAS=[]; if(currentEnc) askPassword(currentEnc,"Trancado. A senha foi esquecida neste aparelho."); };
 
 (async()=>{
   let enc;
@@ -456,7 +516,7 @@ lockBtn.onclick=()=>{ store.clear(); apps=[]; AREAS=[]; if(currentEnc) askPasswo
   }catch(e){ list.replaceChildren(el("p","empty","A lista não carregou. Confira a internet e abra de novo.")); return; }
   const saved = store.get();
   if(saved && saved.it===enc.it && saved.s===b64e(enc.salt)){
-    try{ show(await decryptWith(b64d(saved.k), enc)); return; }catch(e){ store.clear(); }
+    try{ const raw=b64d(saved.k), data=await decryptWith(raw, enc); chave=raw; show(data); return; }catch(e){ store.clear(); }
   } else if(saved){ store.clear(); }
   askPassword(enc, saved ? "A senha mudou. Digite a nova senha." : "");
 })();
