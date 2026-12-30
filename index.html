@@ -155,6 +155,7 @@ header{position:relative}
 .foto-med{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px 0;border-block:1px solid var(--line)}
 .foto-med b{display:block;font-size:1.25rem;font-variant-numeric:tabular-nums}
 .foto-med span,.foto-sub{color:var(--muted);font-size:.92rem}
+.foto-t{grid-column:1/-1}.foto-t .foto-med{grid-template-columns:repeat(auto-fit,minmax(120px,1fr));border-bottom:0;padding-bottom:0;margin-top:12px}
 .foto-g{margin-top:12px}.foto-g .foto-lin{font-weight:650}
 </style>
 </head><body>
@@ -451,6 +452,12 @@ function fotoPc(p){
     for(const s of x.sub){ const u=el("div","foto-lin foto-sub"); u.append(el("span",null,s.nome), el("span",null,String(s.n))); d.append(u); } c.append(d); }
   return c;
 }
+function fotoTurno(t){   // só números; os títulos ficam no computador
+  const c=el("section","foto-pc foto-t"), g=el("div","foto-med");
+  c.append(el("h3",null,"Último turno, "+t.nome), el("p",null,t.ajudantes+" ajudantes rodaram até "+new Date(t.fim).toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})+" às "+hora(t.fim)+". No fim, "+t.pedidos+(t.pedidos===1?" pedido esperava":" pedidos esperavam")+" você."));
+  for(const [k,r] of [["entregue","Entregues"],["precisa","Precisam de você"],["andamento","Em andamento"],["parado","Parados ou falharam"]]){ const d=el("div"); d.append(el("b",null,nbr(t[k],0)), el("span",null,r)); g.append(d); }
+  c.append(g); return c;
+}
 async function abrirFoto(a){
   const d=el("dialog","sheet"), corpo=el("div","foto"), topo=el("div","foto-top"), tit=el("div"), h=el("h2",null,a.name), quando=el("p",null,"Carregando a foto…"), f=el("button",null,"Fechar"), pcs=el("div","foto-pcs");
   h.id="foto-tit"; d.setAttribute("aria-labelledby","foto-tit"); quando.setAttribute("role","status"); f.type="button"; f.onclick=()=>d.close();
@@ -464,7 +471,7 @@ async function abrirFoto(a){
       quando.textContent="Foto das "+hora(j.em)+", "+idade(j.em)+". Uma nova a cada 10 minutos.";
       const av=corpo.querySelector(".velha"); if(av) av.remove();
       if(Date.now()-j.em>30*6e4) topo.after(el("p","velha","Esta foto é antiga, de "+new Date(j.em).toLocaleDateString("pt-BR")+". O computador que tira as fotos pode estar desligado ou sem internet."));
-      pcs.replaceChildren(...j.pcs.map(fotoPc));
+      pcs.replaceChildren(...(j.turno?[fotoTurno(j.turno)]:[]), ...j.pcs.map(fotoPc));
     }catch(e){ if(!pcs.childNodes.length) quando.textContent="A foto não carregou. Confira a internet e abra de novo em alguns minutos."; }
   };
   d.onclose=()=>{ clearInterval(relogio); d.remove(); };
