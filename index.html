@@ -55,6 +55,13 @@ a.tag:focus-visible{outline:2px solid var(--twy);outline-offset:2px}
 .path{display:flex;gap:6px;align-items:center;font-size:.78rem;color:var(--muted);overflow-wrap:anywhere}
 .copy{font:inherit;font-size:.76rem;font-weight:600;cursor:pointer;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:6px;padding:2px 8px;flex-shrink:0}
 .copy:focus-visible{outline:2px solid var(--twy);outline-offset:2px}
+.gsub{margin:6px 0 -2px;font-size:.92rem;font-weight:650;color:var(--ink)}
+.grid + .gsub{margin-top:14px}
+.tag.fixo{--fundo:color-mix(in srgb,#7a3fb0 26%,#17223b);background:var(--fundo);border-color:color-mix(in srgb,#bb8ee8 45%,var(--fundo));color:#f3effa}
+a.tag.fixo:hover,button.tag.fixo:hover{background:color-mix(in srgb,#7a3fb0 42%,#17223b)}
+.tag.fixo .mono{background:#f3effa!important;color:#4a2673}
+.tag.fixo .act{color:#dcc6f5!important}
+.tag.fixo .desc,.tag.fixo .who,.tag.fixo .hits{color:#cfc8de}
 .tag.off{opacity:.55}
 .tag.hi{border:2px solid var(--twy,#2563eb);box-shadow:0 0 0 4px color-mix(in srgb,var(--twy,#2563eb) 18%,transparent)}
 .hi-badge{display:inline-block;width:fit-content;font-size:.76rem;font-weight:700;padding:2px 8px;border-radius:6px;background:#d8f3e1;color:#0f6b34}
@@ -202,6 +209,7 @@ const ICONS = {
   network:'<rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/>',
   plug:'<path d="M9 3v5M15 3v5M7 8h10v3a5 5 0 01-10 0V8zM12 16v5"/>',
   graduation:'<path d="M2 9l10-5 10 5-10 5-10-5z"/><path d="M6 11v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5M22 9v6"/>',
+  ajustes:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
   apps:'<circle cx="6" cy="6" r="2.5"/><circle cx="12" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="12" cy="12" r="2.5"/><circle cx="18" cy="12" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="12" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/>',
   github:'<path d="M9 19.5c-4 1.3-4-2-6-2.5"/><path d="M15 21.5v-3.2a3 3 0 00-.8-2.3c2.7-.3 5.5-1.3 5.5-6a4.6 4.6 0 00-1.3-3.2 4.3 4.3 0 00-.1-3.2s-1-.3-3.4 1.3a11.6 11.6 0 00-6 0C6.5 3.3 5.5 3.6 5.5 3.6a4.3 4.3 0 00-.1 3.2A4.6 4.6 0 004 10c0 4.7 2.8 5.7 5.5 6a3 3 0 00-.8 2.3v3.2"/>'
 };
@@ -367,7 +375,7 @@ function card(a, term){
   const foto = !DESKTOP && !!a.painel;   // no celular o painel do computador não abre: mostra a foto cifrada
   const ok = n>0 || web || loc || vivo || foto;
   const box = n||foto ? "span" : "div";   // dentro de <button> só cabe conteúdo de frase
-  const c = el(n||foto?"button":ok?"a":"div","tag"+(a.ativo===false?" off":"")+(a.destaque?" hi":"")+(a.desatualizado?" old":""));
+  const c = el(n||foto?"button":ok?"a":"div","tag"+(a.ativo===false?" off":"")+(a.fixo?" fixo":"")+(a.destaque?" hi":"")+(a.desatualizado?" old":""));
   if(n){ c.type="button"; c.setAttribute("aria-haspopup","dialog"); c.onclick=()=>openSheet(a, term, c, own(a,term)); }
   else if(foto){ c.type="button"; c.setAttribute("aria-haspopup","dialog"); c.onclick=()=>abrirFoto(a); }
   else if(ok){ c.href=web?a.url:vivo?a.painel:LOCAL_BASE+a.local; c.target="_blank"; c.rel="noopener"; c.setAttribute("aria-label","Abrir "+(a.name||"")); }
@@ -406,7 +414,13 @@ function render(){
     const s=el("section"); const h=el("div","ghead"); const h2=el("h2",null,k); h2.style.color=colorOf(k);
     h.append(h2, el("span","count", items.length===1?"1 aplicação":items.length+" aplicações")); s.append(h);
     const note=(AREAS.find(a=>a.key===k)||{}).note; if(note) s.append(el("p","gnote",note));
-    const g=el("div","grid"); items.forEach(a=>g.append(card(a,term))); s.append(g); list.append(s);
+    const ar=AREAS.find(a=>a.key===k)||{}, fixos=items.filter(a=>a.fixo), demais=items.filter(a=>!a.fixo);   // 'fixo' vem primeiro, com outro visual
+    for(const [parte,rotulo] of [[fixos,ar.fixos],[demais,fixos.length?ar.demais:""]]){
+      if(!parte.length) continue;
+      if(rotulo) s.append(el("h3","gsub",rotulo));
+      const g=el("div","grid"+(parte===fixos?" fixos":"")); parte.forEach(a=>g.append(card(a,term))); s.append(g);
+    }
+    list.append(s);
   }
 }
 q.addEventListener("input", render);
